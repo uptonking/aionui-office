@@ -18,5 +18,5 @@
       "@worker/*": ["./src/worker/*"]
     }
   },
-  "include": ["src/**/*", "uno.config.ts", "src/renderer/types.d.ts"]
+  "include": ["src/**/*", "uno.config.ts", "src/renderer/types.d.ts", "config/**/*"]
 }
