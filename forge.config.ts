@@ -220,97 +220,93 @@ module.exports = {
       include: ['node-pty', 'better-sqlite3'],
     }),
     // Conditionally use Rspack or Webpack based on USE_RSPACK environment variable
-    ...(useRspack
-      ? [
-          new RspackPlugin({
-            port: isWebUIMode ? devServerPort + 1 : devServerPort, // Use different port for webui mode
-            loggerPort,
-            mainConfig: rspackMainConfig,
-            renderer: {
-              config: rspackRendererConfig,
-              entryPoints: [
-                {
-                  html: './public/index.html',
-                  js: './src/renderer/index.ts',
-                  name: 'main_window',
-                  preload: {
-                    js: './src/preload.ts',
-                  },
-                },
-              ],
-            },
-            devServer: isWebUIMode
-              ? {
-                  // Configure dev server for webui mode - use live reload instead of HMR
-                  hot: false, // Disable HMR to avoid WebSocket issues
-                  liveReload: true, // Use live reload for page refreshes
-                  client: {
-                    logging: 'warn',
-                    overlay: {
-                      errors: true,
-                      warnings: false,
-                    },
-                  },
-                  compress: false,
-                  headers: {
-                    'Access-Control-Allow-Origin': '*',
-                    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-                    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-                  },
-                  // Don't serve static files, let the webserver handle that
-                  // static: false,
-                  devMiddleware: {
-                    writeToDisk: true, // Write files to disk so webserver can serve them
-                  },
-                }
-              : {
-                  // Normal dev server configuration for non-webui mode
-                  hot: false,
-                  liveReload: false,
-                  client: false,
-                  compress: false,
-                  headers: {
-                    'Access-Control-Allow-Origin': '*',
-                    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-                    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-                  },
-                },
-          }),
-        ]
-      : [
-          new WebpackPlugin({
-            port: devServerPort,
-            loggerPort,
-            mainConfig,
-            renderer: {
-              config: rendererConfig,
-              entryPoints: [
-                {
-                  html: '!!html-webpack-plugin/lib/loader.js?force=true!./public/index.html',
-                  js: './src/renderer/index.ts',
-                  name: 'main_window',
-                  preload: {
-                    js: './src/preload.ts',
-                  },
-                },
-              ],
-            },
-            devServer: {
-              // 开发服务器配置
-              headers: {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-              },
-              client: {
-                overlay: {
-                  errors: true, // 显示错误
-                  warnings: false, // 不显示警告
+    !useRspack
+      ? new WebpackPlugin({
+          port: devServerPort,
+          loggerPort,
+          mainConfig,
+          renderer: {
+            config: rendererConfig,
+            entryPoints: [
+              {
+                html: '!!html-webpack-plugin/lib/loader.js?force=true!./public/index.html',
+                js: './src/renderer/index.ts',
+                name: 'main_window',
+                preload: {
+                  js: './src/preload.ts',
                 },
               },
+            ],
+          },
+          devServer: {
+            // 开发服务器配置
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
             },
-          }),
-        ]),
+            client: {
+              overlay: {
+                errors: true, // 显示错误
+                warnings: false, // 不显示警告
+              },
+            },
+          },
+        })
+      : new RspackPlugin({
+          port: isWebUIMode ? devServerPort + 1 : devServerPort, // Use different port for webui mode
+          loggerPort,
+          mainConfig: rspackMainConfig,
+          renderer: {
+            config: rspackRendererConfig,
+            entryPoints: [
+              {
+                html: './public/index.html',
+                js: './src/renderer/index.ts',
+                name: 'main_window',
+                preload: {
+                  js: './src/preload.ts',
+                },
+              },
+            ],
+          },
+          devServer: isWebUIMode
+            ? {
+                // Configure dev server for webui mode - use live reload instead of HMR
+                hot: false, // Disable HMR to avoid WebSocket issues
+                liveReload: true, // Use live reload for page refreshes
+                client: {
+                  logging: 'warn',
+                  overlay: {
+                    errors: true,
+                    warnings: false,
+                  },
+                },
+                compress: false,
+                headers: {
+                  'Access-Control-Allow-Origin': '*',
+                  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                },
+                // Don't serve static files, let the webserver handle that
+                // static: false,
+                devMiddleware: {
+                  writeToDisk: true, // Write files to disk so webserver can serve them
+                },
+              }
+            : {
+                // Normal dev server configuration for non-webui mode
+                hot: false,
+                liveReload: false,
+                client: false,
+                compress: false,
+                headers: {
+                  'Access-Control-Allow-Origin': '*',
+                  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                },
+              },
+        }),
     // Fuses are used to enable/disable various Electron functionality
     // at package time, before code signing the application
     new FusesPlugin({
