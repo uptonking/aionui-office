@@ -4,6 +4,9 @@
   "version": "1.7.8",
   "description": "Transform your command-line AI agent into a modern, efficient AI Chat interface.",
   "main": ".webpack/main",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "start": "node scripts/start-forge.js",
     "cli": "node scripts/start-forge.js",
@@ -40,7 +43,11 @@
     "rspack:build:main": "rspack build --config config/rspack/rspack.config.ts",
     "rspack:start": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start",
     "rspack:webui": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start -- --webui",
-    "rspack:webui:remote": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start -- --webui --remote"
+    "rspack:webui:remote": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start -- --webui --remote",
+    "opencode:build": "cd packages/opencode-core && npm run build",
+    "opencode:watch": "cd packages/opencode-core && npm run watch",
+    "opencode:start": "cross-env BUNDLED_CLI_PROVIDER=opencode electron-forge start",
+    "opencode:webui": "cross-env BUNDLED_CLI_PROVIDER=opencode npm run cli -- --webui"
   },
   "keywords": [],
   "author": {

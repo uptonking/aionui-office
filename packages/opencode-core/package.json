@@ -1,0 +1,30 @@
+{
+  "name": "@opencode-ai/core",
+  "version": "1.0.0",
+  "description": "OpenCode wrapper with GeminiClient-compatible API",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "dependencies": {
+    "opencode-ai": "^1.1.36"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

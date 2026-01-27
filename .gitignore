@@ -106,7 +106,6 @@ GEMINI.md
 .vscode/*.log
 
 # AI CLI tool configurations (may contain sensitive information)
-.claude/
 .qwen/
 .qwen/*/
 .iflow/

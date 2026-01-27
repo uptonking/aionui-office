@@ -18,6 +18,18 @@ import { rendererConfig as rspackRendererConfig } from './config/rspack/rspack.f
 import { mainConfig as rspackMainConfig } from './config/rspack/rspack.main.config';
 import packageJson from './package.json';
 
+// Validate BUNDLED_CLI_PROVIDER at build time
+const bundledCliProvider = process.env.BUNDLED_CLI_PROVIDER;
+if (bundledCliProvider && !['gemini', 'opencode'].includes(bundledCliProvider)) {
+  console.warn(`[forge] Invalid BUNDLED_CLI_PROVIDER: ${bundledCliProvider}, using default (gemini)`);
+}
+
+if (bundledCliProvider === 'opencode') {
+  console.log('[forge] 🚀 Building with OpenCode CLI provider');
+} else {
+  console.log('[forge] 📦 Building with Gemini CLI provider (default)');
+}
+
 // Allow developers to override the npm start dev-server/logging ports without touching code.
 // 允许开发者通过环境变量修改 dev server / 日志端口，无需改代码
 const DEFAULT_DEV_SERVER_PORT = 3000;

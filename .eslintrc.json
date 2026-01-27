@@ -101,6 +101,16 @@
         "@typescript-eslint/await-thenable": "off",
         "require-await": "off"
       }
+    },
+    {
+      "files": ["packages/**/*.ts"],
+      "parserOptions": {
+        "project": null
+      },
+      "rules": {
+        "@typescript-eslint/no-floating-promises": "off",
+        "@typescript-eslint/await-thenable": "off"
+      }
     }
   ]
 }
