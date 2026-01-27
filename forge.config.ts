@@ -1,17 +1,34 @@
 import { MakerDMG } from '@electron-forge/maker-dmg';
-import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerWix } from '@electron-forge/maker-wix';
-// Import MakerSquirrel conditionally to avoid issues on non-Windows
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const MakerSquirrel = process.platform === 'win32' ? require('@electron-forge/maker-squirrel').MakerSquirrel : null;
+import { MakerZIP } from '@electron-forge/maker-zip';
 import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { WebpackPlugin } from '@electron-forge/plugin-webpack';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 import path from 'path';
+import { RspackPlugin } from './config/rspack/electron-forge-plugin-rspack/rspackPlugin';
+// Import MakerSquirrel conditionally to avoid issues on non-Windows
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const MakerSquirrel = process.platform === 'win32' ? require('@electron-forge/maker-squirrel').MakerSquirrel : null;
+// Webpack configs
 import { mainConfig } from './config/webpack/webpack.config';
 import { rendererConfig } from './config/webpack/webpack.renderer.config';
+// Rspack configs
+import { rendererConfig as rspackRendererConfig } from './config/rspack/rspack.forge.renderer.config';
+import { mainConfig as rspackMainConfig } from './config/rspack/rspack.main.config';
 import packageJson from './package.json';
+
+// Validate BUNDLED_CLI_PROVIDER at build time
+const bundledCliProvider = process.env.BUNDLED_CLI_PROVIDER;
+if (bundledCliProvider && !['gemini', 'opencode'].includes(bundledCliProvider)) {
+  console.warn(`[forge] Invalid BUNDLED_CLI_PROVIDER: ${bundledCliProvider}, using default (gemini)`);
+}
+
+if (bundledCliProvider === 'opencode') {
+  console.log('[forge] 🚀 Building with OpenCode CLI provider');
+} else {
+  console.log('[forge] 📦 Building with Gemini CLI provider (default)');
+}
 
 // Allow developers to override the npm start dev-server/logging ports without touching code.
 // 允许开发者通过环境变量修改 dev server / 日志端口，无需改代码
@@ -65,6 +82,18 @@ const resolveLoggerPort = (devPort: number, devPortOverridden: boolean): number 
 
 const { port: devServerPort, overridden: isDevPortOverridden } = resolveDevServerPort();
 const loggerPort = resolveLoggerPort(devServerPort, isDevPortOverridden);
+
+// Check if rspack should be used (set USE_RSPACK=true to use rspack)
+const useRspack = process.env.USE_RSPACK === 'true';
+
+// Check if we're in webui mode
+const isWebUIMode = process.argv.includes('--webui');
+
+if (useRspack) {
+  console.log('[forge] 🚀 Using Rspack for faster builds' + (isWebUIMode ? ' (WebUI mode)' : ''));
+} else {
+  console.log('[forge] 📦 Using Webpack (set USE_RSPACK=true for faster builds)');
+}
 
 const apkName = 'AionUi_' + packageJson.version + '_' + (process.env.arch || process.arch);
 const skipNativeRebuild = process.env.FORGE_SKIP_NATIVE_REBUILD === 'true';
@@ -202,38 +231,94 @@ module.exports = {
       // 配置需要处理的 native 依赖
       include: ['node-pty', 'better-sqlite3'],
     }),
-    new WebpackPlugin({
-      port: devServerPort,
-      loggerPort,
-      mainConfig,
-      renderer: {
-        config: rendererConfig,
-        entryPoints: [
-          {
-            html: '!!html-webpack-plugin/lib/loader.js?force=true!./public/index.html',
-            js: './src/renderer/index.ts',
-            name: 'main_window',
-            preload: {
-              js: './src/preload.ts',
+    // Conditionally use Rspack or Webpack based on USE_RSPACK environment variable
+    !useRspack
+      ? new WebpackPlugin({
+          port: devServerPort,
+          loggerPort,
+          mainConfig,
+          renderer: {
+            config: rendererConfig,
+            entryPoints: [
+              {
+                html: '!!html-webpack-plugin/lib/loader.js?force=true!./public/index.html',
+                js: './src/renderer/index.ts',
+                name: 'main_window',
+                preload: {
+                  js: './src/preload.ts',
+                },
+              },
+            ],
+          },
+          devServer: {
+            // 开发服务器配置
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            },
+            client: {
+              overlay: {
+                errors: true, // 显示错误
+                warnings: false, // 不显示警告
+              },
             },
           },
-        ],
-      },
-      devServer: {
-        // 开发服务器配置
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
-        client: {
-          overlay: {
-            errors: true, // 显示错误
-            warnings: false, // 不显示警告
+        })
+      : new RspackPlugin({
+          port: isWebUIMode ? devServerPort + 1 : devServerPort, // Use different port for webui mode
+          loggerPort,
+          mainConfig: rspackMainConfig,
+          renderer: {
+            config: rspackRendererConfig,
+            entryPoints: [
+              {
+                html: './public/index.html',
+                js: './src/renderer/index.ts',
+                name: 'main_window',
+                preload: {
+                  js: './src/preload.ts',
+                },
+              },
+            ],
           },
-        },
-      },
-    }),
+          devServer: isWebUIMode
+            ? {
+                // Configure dev server for webui mode - use live reload instead of HMR
+                hot: false, // Disable HMR to avoid WebSocket issues
+                liveReload: true, // Use live reload for page refreshes
+                client: {
+                  logging: 'warn',
+                  overlay: {
+                    errors: true,
+                    warnings: false,
+                  },
+                },
+                compress: false,
+                headers: {
+                  'Access-Control-Allow-Origin': '*',
+                  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                },
+                // Don't serve static files, let the webserver handle that
+                // static: false,
+                devMiddleware: {
+                  writeToDisk: true, // Write files to disk so webserver can serve them
+                },
+              }
+            : {
+                // Normal dev server configuration for non-webui mode
+                hot: false,
+                liveReload: false,
+                client: false,
+                compress: false,
+                headers: {
+                  'Access-Control-Allow-Origin': '*',
+                  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                },
+              },
+        }),
     // Fuses are used to enable/disable various Electron functionality
     // at package time, before code signing the application
     new FusesPlugin({

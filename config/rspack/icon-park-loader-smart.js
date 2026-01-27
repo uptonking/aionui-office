@@ -1,0 +1,29 @@
+module.exports = function (source) {
+  // Check if the file contains @icon-park/react imports
+  if (!source.includes('@icon-park/react')) {
+    return source; // Return original source if no icon-park imports
+  }
+
+  // Transform import statements to HOC component imports
+  const transformedSource = source.replace(/import\s+\{\s*([a-zA-Z, ]*)\s*\}\s+from\s+['"]@icon-park\/react['"](;?)/g, function (str, match) {
+    if (!match) return str;
+    const components = match.split(',');
+    const importComponent = str.replace(
+      match,
+      components.map((key) => {
+        return `${key} as _${key.trim()}`;
+      })
+    );
+
+    const hoc = `import IconParkHOC from '@renderer/components/IconParkHOC';
+          ${components
+            .map((key) => {
+              return `const ${key} = IconParkHOC(_${key.trim()})`;
+            })
+            .join(';\n')}
+        `;
+
+    return importComponent + ';' + hoc;
+  });
+  return transformedSource;
+};

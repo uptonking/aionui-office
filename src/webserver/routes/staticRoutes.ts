@@ -18,6 +18,29 @@ import { createRateLimiter } from '../middleware/security';
  * Register static assets and page routes
  */
 const resolveRendererPath = () => {
+  // Check for rspack output directory first
+  // When USE_RSPACK=true, the build output is in .rspack/renderer
+  if (process.env.USE_RSPACK === 'true') {
+    const projectRoot = path.resolve(__dirname, '../../..');
+    const rspackRendererDir = path.join(projectRoot, '.rspack', 'renderer');
+    const rspackIndexHtml = path.join(rspackRendererDir, 'main_window', 'index.html');
+
+    if (fs.existsSync(rspackIndexHtml)) {
+      console.log('[StaticRoutes] Using rspack output:', rspackRendererDir);
+      return { indexHtml: rspackIndexHtml, staticRoot: rspackRendererDir } as const;
+    }
+  }
+
+  // Fallback to check for RSPACK_STATIC_DIR environment variable (for backward compatibility)
+  const rspackStaticDir = process.env.RSPACK_STATIC_DIR;
+  if (rspackStaticDir && fs.existsSync(rspackStaticDir)) {
+    const rspackIndexHtml = path.join(rspackStaticDir, 'index.html');
+    if (fs.existsSync(rspackIndexHtml)) {
+      console.log('[StaticRoutes] Using rspack output (env var):', rspackStaticDir);
+      return { indexHtml: rspackIndexHtml, staticRoot: rspackStaticDir } as const;
+    }
+  }
+
   // Webpack assets are always inside app.asar in production or project directory in development
   // app.getAppPath() returns the correct path for both cases
   const appPath = app.getAppPath();
@@ -25,6 +48,7 @@ const resolveRendererPath = () => {
   const indexHtml = path.join(baseRoot, 'main_window', 'index.html');
 
   if (fs.existsSync(indexHtml)) {
+    console.log('[StaticRoutes] Using webpack output:', baseRoot);
     return { indexHtml, staticRoot: baseRoot } as const;
   }
 

@@ -4,6 +4,9 @@
   "version": "1.7.8",
   "description": "Transform your command-line AI agent into a modern, efficient AI Chat interface.",
   "main": ".webpack/main",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "start": "node scripts/start-forge.js",
     "cli": "node scripts/start-forge.js",
@@ -34,7 +37,17 @@
     "test:contract": "jest tests/contract",
     "test:integration": "jest tests/integration",
     "prepare": "husky",
-    "postinstall": "node scripts/postinstall.js"
+    "postinstall": "node scripts/postinstall.js",
+    "rspack:dev": "rspack serve --config config/rspack/rspack.renderer.config.ts",
+    "rspack:build": "rspack build --config config/rspack/rspack.renderer.config.ts",
+    "rspack:build:main": "rspack build --config config/rspack/rspack.config.ts",
+    "rspack:start": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start",
+    "rspack:webui": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start -- --webui",
+    "rspack:webui:remote": "cross-env USE_RSPACK=true FORGE_SKIP_NATIVE_REBUILD=true electron-forge start -- --webui --remote",
+    "opencode:build": "cd packages/opencode-core && npm run build",
+    "opencode:watch": "cd packages/opencode-core && npm run watch",
+    "opencode:start": "cross-env BUNDLED_CLI_PROVIDER=opencode electron-forge start",
+    "opencode:webui": "cross-env BUNDLED_CLI_PROVIDER=opencode npm run cli -- --webui"
   },
   "keywords": [],
   "author": {
@@ -55,6 +68,8 @@
     "@electron-forge/plugin-webpack": "^7.8.3",
     "@electron/fuses": "^1.8.0",
     "@electron/notarize": "^3.1.0",
+    "@rspack/cli": "^1.6.7",
+    "@rspack/core": "^1.6.7",
     "@svgr/webpack": "^8.1.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/cookie-parser": "^1.4.9",
@@ -68,6 +83,7 @@
     "@types/ws": "^8.18.1",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
+    "@unocss/postcss": "^66.5.10",
     "@unocss/webpack": "^66.3.3",
     "@vercel/webpack-asset-relocator-loader": "1.7.3",
     "copy-webpack-plugin": "^13.0.1",
@@ -97,6 +113,15 @@
     "typescript": "^5.8.3",
     "unocss": "^66.3.3",
     "unocss-preset-extra": "^1.0.0",
+    "@electron-forge/core-utils": "^7.8.0",
+    "@electron-forge/plugin-base": "^7.8.0",
+    "@electron-forge/shared-types": "^7.8.0",
+    "@electron-forge/web-multi-logger": "^7.8.0",
+    "@rspack/dev-server": "^1.1.0",
+    "debug": "^4.3.4",
+    "fs-extra": "^11.2.0",
+    "html-webpack-plugin": "^5.5.4",
+    "webpack-merge": "^5.10.0",
     "webpack-cli": "^6.0.1"
   },
   "dependencies": {

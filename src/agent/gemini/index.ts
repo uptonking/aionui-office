@@ -251,6 +251,12 @@ export class GeminiAgent {
       mcpServers: this.mcpServers,
       skillsDir: this.skillsDir,
       enabledSkills: this.enabledSkills,
+      modelConfig: {
+        baseUrl: this.model.baseUrl,
+        apiKey: this.model.apiKey,
+        platform: this.model.platform,
+        providerId: this.model.id,
+      },
     });
     await this.config.initialize();
 

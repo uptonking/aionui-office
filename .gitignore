@@ -60,6 +60,8 @@ typings/
 # dotenv environment variables file
 .env
 .env.test
+.env.local
+.env.private
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -85,6 +87,9 @@ typings/
 # Webpack
 .webpack/
 
+# Rspack
+.rspack/
+
 # Vite
 .vite/
 
@@ -101,7 +106,6 @@ GEMINI.md
 .vscode/*.log
 
 # AI CLI tool configurations (may contain sensitive information)
-.claude/
 .qwen/
 .qwen/*/
 .iflow/

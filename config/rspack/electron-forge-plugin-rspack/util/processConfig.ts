@@ -1,0 +1,20 @@
+import type { Configuration } from '@rspack/core';
+
+import type { ConfigurationFactory } from '../rspackConfig';
+
+const trivialConfigurationFactory =
+  (config: Configuration): ConfigurationFactory =>
+  () =>
+    config;
+
+export type ConfigProcessor = (config: ConfigurationFactory) => Promise<Configuration>;
+
+// Ensure processing logic is run for both `Configuration` and
+// `ConfigurationFactory` config variants.
+// eslint-disable-next-line require-await
+const processConfig = async (processor: ConfigProcessor, config: Configuration | ConfigurationFactory): Promise<Configuration> => {
+  const configFactory = typeof config === 'function' ? config : trivialConfigurationFactory(config);
+  return processor(configFactory);
+};
+
+export default processConfig;

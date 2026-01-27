@@ -16,5 +16,11 @@
   "emmet.includeLanguages": {
     "typescript": "html",
     "typescriptreact": "html"
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   }
 }

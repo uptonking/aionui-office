@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Bash(ls:*)", "WebSearch", "WebFetch(domain:www.npmjs.com)", "Bash(npm install -D *)", "Bash(npm run *)", "WebFetch(domain:github.com)", "Bash(npm run rspack*)", "Bash(lsof -i *)", "Bash(kill *)", "Bash(npm install)", "Bash(node:*)", "Bash(npm view*)", "Bash(wc:*)", "Bash(npm info*)", "Bash(npm install:*)", "Bash(test:*)", "Bash(chmod:*)", "Bash(find:*)", "Bash(curl:*)", "Bash(./node_modules/.bin/opencode:*)", "Bash(xargs:*)", "Bash(grep:*)", "Bash(lsof*)", "Bash(npx eslint:*)"]
+  }
+}

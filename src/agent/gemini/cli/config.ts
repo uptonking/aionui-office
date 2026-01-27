@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { Settings } from './settings';
 import { annotateActiveExtensions } from './extension';
 import { getCurrentGeminiAgent } from '../index';
+import { getBundledCliProvider, validateCliProvider } from '@/types/cliProviderTypes';
 
 // Simple console logger for now - replace with actual logger if available
 const logger = {
@@ -65,9 +66,38 @@ export interface LoadCliConfigOptions {
   skillsDir?: string;
   /** 启用的 skills 列表，用于过滤加载的 skills / Enabled skills list for filtering loaded skills */
   enabledSkills?: string[];
+  /** Model configuration with baseUrl and apiKey for OpenCode */
+  modelConfig?: {
+    baseUrl?: string;
+    apiKey?: string;
+    /** Provider platform/name for OpenCode */
+    platform?: string;
+    /** Provider ID for OpenCode */
+    providerId?: string;
+  };
 }
 
-export async function loadCliConfig({ workspace, settings, extensions, sessionId, proxy, model, conversationToolConfig, yoloMode, mcpServers, skillsDir, enabledSkills }: LoadCliConfigOptions): Promise<Config> {
+export async function loadCliConfig({ workspace, settings, extensions, sessionId, proxy, model, conversationToolConfig, yoloMode, mcpServers, skillsDir, enabledSkills, modelConfig }: LoadCliConfigOptions): Promise<Config> {
+  // ===== Provider selection logic =====
+  const provider = validateCliProvider(getBundledCliProvider());
+
+  if (provider === 'opencode') {
+    // Use OpenCode implementation with comprehensive Config adapter
+    const { createOpenCodeConfig } = await import('@opencode-ai/core');
+
+    return await createOpenCodeConfig({
+      workspace,
+      model: model || 'gpt-4',
+      baseUrl: modelConfig?.baseUrl,
+      apiKey: modelConfig?.apiKey,
+      platform: modelConfig?.platform,
+      providerId: modelConfig?.providerId,
+      port: 4096,
+    });
+  }
+
+  // ===== END Provider selection logic =====
+
   const argv: Partial<CliArgs> = {
     yolo: yoloMode,
   };
