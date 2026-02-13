@@ -176,6 +176,7 @@ const useModelList = () => {
 const AGENT_LOGO_MAP: Partial<Record<AcpBackend, string>> = {
   claude: ClaudeLogo,
   gemini: GeminiLogo,
+  'opencode-mini': OpenCodeLogo,
   qwen: QwenLogo,
   codex: CodexLogo,
   codebuddy: CodeBuddyLogo,
@@ -976,6 +977,60 @@ const Guid: React.FC = () => {
         throw error; // Re-throw to prevent input clearing
       }
       return;
+    } else if (selectedAgent === 'opencode-mini' || (isPreset && finalEffectiveAgentType === 'opencode-mini')) {
+      // OpenCode-Mini bundled CLI conversation type
+      const placeholderModel = currentModel || {
+        id: 'opencode-placeholder',
+        name: 'OpenCode',
+        useModel: 'default',
+        platform: 'openai' as const,
+        baseUrl: '',
+        apiKey: '',
+      };
+      try {
+        const presetAssistantIdToPass = isPreset ? agentInfo?.customAgentId : undefined;
+
+        const conversation = await ipcBridge.conversation.create.invoke({
+          type: 'opencode-mini',
+          name: input,
+          model: placeholderModel,
+          extra: {
+            defaultFiles: files,
+            workspace: finalWorkspace,
+            customWorkspace: isCustomWorkspace,
+            webSearchEngine: 'default',
+            presetRules: isPreset ? presetRules : undefined,
+            enabledSkills: isPreset ? enabledSkills : undefined,
+            presetAssistantId: presetAssistantIdToPass,
+          },
+        });
+
+        if (!conversation || !conversation.id) {
+          throw new Error('Failed to create conversation - conversation object is null or missing id');
+        }
+
+        if (isCustomWorkspace) {
+          closeAllTabs();
+          updateWorkspaceTime(finalWorkspace);
+          openTab(conversation);
+        }
+
+        emitter.emit('chat.history.refresh');
+
+        const workspacePath = conversation.extra?.workspace || '';
+        const displayMessage = buildDisplayMessage(input, files, workspacePath);
+        const initialMessage = {
+          input: displayMessage,
+          files: files.length > 0 ? files : undefined,
+        };
+        sessionStorage.setItem(`opencode-mini_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
+
+        void navigate(`/conversation/${conversation.id}`);
+      } catch (error: unknown) {
+        console.error('Failed to create OpenCode-Mini conversation:', error);
+        throw error; // Re-throw to prevent input clearing
+      }
+      return;
     } else if (selectedAgent === 'codex' || finalEffectiveAgentType === 'codex') {
       // Codex conversation type (including preset with codex agent type)
       const codexAgentInfo = agentInfo || findAgentByKey(selectedAgentKey);
@@ -1578,7 +1633,7 @@ const Guid: React.FC = () => {
                   </span>
                 </Dropdown>
 
-                {(selectedAgent === 'gemini' && !isPresetAgent) || (isPresetAgent && currentEffectiveAgentInfo.agentType === 'gemini' && currentEffectiveAgentInfo.isAvailable) ? (
+                {(selectedAgent === 'gemini' && !isPresetAgent) || (selectedAgent === 'opencode-mini' && !isPresetAgent) || (isPresetAgent && currentEffectiveAgentInfo.agentType === 'gemini' && currentEffectiveAgentInfo.isAvailable) || (isPresetAgent && currentEffectiveAgentInfo.agentType === 'opencode-mini' && currentEffectiveAgentInfo.isAvailable) ? (
                   <Dropdown
                     trigger='hover'
                     droplist={
@@ -1733,7 +1788,7 @@ const Guid: React.FC = () => {
                     !input.trim() ||
                     // For Gemini mode: disable only when logged in but no model selected
                     // When not logged in, allow click to trigger Google login flow
-                    ((((!selectedAgent || selectedAgent === 'gemini') && !isPresetAgent) || (isPresetAgent && currentEffectiveAgentInfo.agentType === 'gemini' && currentEffectiveAgentInfo.isAvailable)) && !currentModel && isGoogleAuth)
+                    ((((!selectedAgent || selectedAgent === 'gemini' || selectedAgent === 'opencode-mini') && !isPresetAgent) || (isPresetAgent && (currentEffectiveAgentInfo.agentType === 'gemini' || currentEffectiveAgentInfo.agentType === 'opencode-mini') && currentEffectiveAgentInfo.isAvailable)) && !currentModel && isGoogleAuth)
                   }
                   icon={<ArrowUp theme='outline' size='14' fill='white' strokeWidth={2} />}
                   onClick={() => {

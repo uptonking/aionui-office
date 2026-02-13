@@ -27,6 +27,8 @@ import OpenClawChat from './openclaw/OpenClawChat';
 import GeminiChat from './gemini/GeminiChat';
 import GeminiModelSelector from './gemini/GeminiModelSelector';
 import { useGeminiModelSelection } from './gemini/useGeminiModelSelection';
+import OpencodeChat from './opencode/OpencodeChat';
+import { useOpencodeModelSelection } from './opencode/useOpencodeModelSelection';
 // import SkillRuleGenerator from './components/SkillRuleGenerator'; // Temporarily hidden
 
 const _AssociatedConversation: React.FC<{ conversation_id: string }> = ({ conversation_id }) => {
@@ -94,6 +96,7 @@ const _AddNewConversation: React.FC<{ conversation: TChatConversation }> = ({ co
 // 仅抽取 Gemini 会话，确保包含模型信息
 // Narrow to Gemini conversations so model field is always available
 type GeminiConversation = Extract<TChatConversation, { type: 'gemini' }>;
+type OpencodeConversation = Extract<TChatConversation, { type: 'opencode-mini' }>;
 
 const GeminiConversationPanel: React.FC<{ conversation: GeminiConversation; sliderTitle: React.ReactNode }> = ({ conversation, sliderTitle }) => {
   // Save model selection to conversation via IPC
@@ -133,6 +136,43 @@ const GeminiConversationPanel: React.FC<{ conversation: GeminiConversation; slid
   );
 };
 
+const OpencodeConversationPanel: React.FC<{ conversation: OpencodeConversation; sliderTitle: React.ReactNode }> = ({ conversation, sliderTitle }) => {
+  // Save model selection to conversation via IPC
+  const onSelectModel = useCallback(
+    async (_provider: IProvider, modelName: string) => {
+      const selected = { ..._provider, useModel: modelName } as TProviderWithModel;
+      const ok = await ipcBridge.conversation.update.invoke({ id: conversation.id, updates: { model: selected } });
+      return Boolean(ok);
+    },
+    [conversation.id]
+  );
+
+  // Share model selection state between header and send box
+  const modelSelection = useOpencodeModelSelection({ initialModel: conversation.model, onSelectModel });
+  const workspaceEnabled = Boolean(conversation.extra?.workspace);
+
+  // Use unified hook for preset assistant info
+  const { info: presetAssistantInfo } = usePresetAssistantInfo(conversation);
+
+  const chatLayoutProps = {
+    title: conversation.name,
+    siderTitle: sliderTitle,
+    sider: <ChatSider conversation={conversation} />,
+    headerLeft: <GeminiModelSelector selection={modelSelection} />,
+    headerExtra: <CronJobManager conversationId={conversation.id} />,
+    workspaceEnabled,
+    agentName: presetAssistantInfo?.name,
+    agentLogo: presetAssistantInfo?.logo,
+    agentLogoIsEmoji: presetAssistantInfo?.isEmoji,
+  };
+
+  return (
+    <ChatLayout {...chatLayoutProps}>
+      <OpencodeChat conversation_id={conversation.id} workspace={conversation.extra.workspace} modelSelection={modelSelection} />
+    </ChatLayout>
+  );
+};
+
 const ChatConversation: React.FC<{
   conversation?: TChatConversation;
 }> = ({ conversation }) => {
@@ -140,9 +180,10 @@ const ChatConversation: React.FC<{
   const workspaceEnabled = Boolean(conversation?.extra?.workspace);
 
   const isGeminiConversation = conversation?.type === 'gemini';
+  const isOpencodeConversation = conversation?.type === 'opencode-mini';
 
   const conversationNode = useMemo(() => {
-    if (!conversation || isGeminiConversation) return null;
+    if (!conversation || isGeminiConversation || isOpencodeConversation) return null;
     switch (conversation.type) {
       case 'acp':
         return <AcpChat key={conversation.id} conversation_id={conversation.id} workspace={conversation.extra?.workspace} backend={conversation.extra?.backend || 'claude'}></AcpChat>;
@@ -155,11 +196,11 @@ const ChatConversation: React.FC<{
       default:
         return null;
     }
-  }, [conversation, isGeminiConversation]);
+  }, [conversation, isGeminiConversation, isOpencodeConversation]);
 
   // 使用统一的 Hook 获取预设助手信息（ACP/Codex 会话）
   // Use unified hook for preset assistant info (ACP/Codex conversations)
-  const { info: presetAssistantInfo, isLoading: isLoadingPreset } = usePresetAssistantInfo(isGeminiConversation ? undefined : conversation);
+  const { info: presetAssistantInfo, isLoading: isLoadingPreset } = usePresetAssistantInfo(isGeminiConversation || isOpencodeConversation ? undefined : conversation);
 
   const sliderTitle = useMemo(() => {
     return (
@@ -173,6 +214,12 @@ const ChatConversation: React.FC<{
     // Gemini 会话独立渲染，带右上角模型选择
     // Render Gemini layout with dedicated top-right model selector
     return <GeminiConversationPanel conversation={conversation} sliderTitle={sliderTitle} />;
+  }
+
+  if (conversation && conversation.type === 'opencode-mini') {
+    // OpenCode-Mini 会话独立渲染，带右上角模型选择
+    // Render OpenCode-Mini layout with dedicated top-right model selector
+    return <OpencodeConversationPanel conversation={conversation} sliderTitle={sliderTitle} />;
   }
 
   // 如果有预设助手信息，使用预设助手的 logo 和名称；加载中时不进入 fallback；否则使用 backend 的 logo

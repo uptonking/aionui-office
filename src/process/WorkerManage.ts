@@ -13,6 +13,7 @@ import OpenClawAgentManager from './task/OpenClawAgentManager';
 import { ProcessChat } from './initStorage';
 import type AgentBaseTask from './task/BaseAgentManager';
 import { GeminiAgentManager } from './task/GeminiAgentManager';
+import { OpencodeAgentManager } from './task/OpencodeAgentManager';
 import { getDatabase } from './database/export';
 
 const taskList: {
@@ -110,6 +111,22 @@ const buildConversation = (conversation: TChatConversation, options?: BuildConve
         conversation_id: conversation.id,
         yoloMode: options?.yoloMode,
       });
+      if (!options?.skipCache) {
+        taskList.push({ id: conversation.id, task });
+      }
+      return task;
+    }
+    case 'opencode-mini': {
+      const task = new OpencodeAgentManager(
+        {
+          workspace: conversation.extra.workspace,
+          conversation_id: conversation.id,
+          presetRules: conversation.extra.presetRules,
+          enabledSkills: conversation.extra.enabledSkills,
+          yoloMode: options?.yoloMode,
+        },
+        conversation.model
+      );
       if (!options?.skipCache) {
         taskList.push({ id: conversation.id, task });
       }

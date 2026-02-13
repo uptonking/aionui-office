@@ -39,6 +39,12 @@ type Draft =
       content: string;
       atPath: Array<string | FileOrFolderItem>;
       uploadFile: string[];
+    }
+  | {
+      _type: 'opencode-mini';
+      content: string;
+      atPath: Array<string | FileOrFolderItem>;
+      uploadFile: string[];
     };
 
 /**
@@ -54,6 +60,7 @@ const store: SendBoxDraftStore = {
   codex: new Map(),
   'openclaw-gateway': new Map(),
   nanobot: new Map(),
+  'opencode-mini': new Map(),
 };
 
 const setDraft = <K extends TChatConversation['type']>(type: K, conversation_id: string, draft: Extract<Draft, { _type: K }> | undefined) => {
@@ -94,6 +101,13 @@ const setDraft = <K extends TChatConversation['type']>(type: K, conversation_id:
         store.nanobot.delete(conversation_id);
       }
       break;
+    case 'opencode-mini':
+      if (draft) {
+        store['opencode-mini'].set(conversation_id, draft as Extract<Draft, { _type: 'opencode-mini' }>);
+      } else {
+        store['opencode-mini'].delete(conversation_id);
+      }
+      break;
     default:
       break;
   }
@@ -112,6 +126,8 @@ const getDraft = <K extends TChatConversation['type']>(type: K, conversation_id:
       return store['openclaw-gateway'].get(conversation_id) as Extract<Draft, { _type: K }>;
     case 'nanobot':
       return store.nanobot.get(conversation_id) as Extract<Draft, { _type: K }>;
+    case 'opencode-mini':
+      return store['opencode-mini'].get(conversation_id) as Extract<Draft, { _type: K }>;
     default:
       return undefined;
   }

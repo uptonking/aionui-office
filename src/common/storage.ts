@@ -234,6 +234,22 @@ export type TChatConversation =
         }
       >,
       'model'
+    >
+  | IChatConversation<
+      'opencode-mini',
+      {
+        workspace: string;
+        customWorkspace?: boolean;
+        webSearchEngine?: 'google' | 'default';
+        lastTokenUsage?: TokenUsageData;
+        contextFileName?: string;
+        /** 系统规则 / System rules */
+        presetRules?: string;
+        /** 启用的 skills 列表 / Enabled skills list */
+        enabledSkills?: string[];
+        /** 预设助手 ID / Preset assistant ID */
+        presetAssistantId?: string;
+      }
     >;
 
 export type IChatConversationRefer = {

@@ -18,7 +18,7 @@
  * 预设助手的主 Agent 类型，用于决定创建哪种类型的对话
  * The primary agent type for preset assistants, used to determine which conversation type to create.
  */
-export type PresetAgentType = 'gemini' | 'claude' | 'codex' | 'codebuddy' | 'opencode';
+export type PresetAgentType = 'gemini' | 'opencode-mini' | 'claude' | 'codex' | 'codebuddy' | 'opencode';
 
 /**
  * 使用 ACP 协议的预设 Agent 类型（需要通过 ACP 后端路由）
@@ -41,6 +41,7 @@ export function isAcpRoutedPresetType(type: PresetAgentType | undefined): boolea
 export type AcpBackendAll =
   | 'claude' // Claude ACP
   | 'gemini' // Google Gemini ACP
+  | 'opencode-mini' // Bundled OpenCode CLI
   | 'qwen' // Qwen Code ACP
   | 'iflow' // iFlow CLI ACP
   | 'codex' // OpenAI Codex MCP
@@ -298,6 +299,14 @@ export const ACP_BACKENDS_ALL: Record<AcpBackendAll, AcpBackendConfig> = {
     cliCommand: 'gemini',
     authRequired: true,
     enabled: false,
+    supportsStreaming: true,
+  },
+  'opencode-mini': {
+    id: 'opencode-mini',
+    name: 'OpenCode',
+    cliCommand: undefined, // Bundled, no external CLI needed
+    authRequired: false,
+    enabled: true,
     supportsStreaming: true,
   },
   qwen: {

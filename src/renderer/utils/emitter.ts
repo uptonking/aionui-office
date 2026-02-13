@@ -31,6 +31,10 @@ interface EventTypes {
   'nanobot.selected.file.append': [Array<string | FileOrFolderItem>];
   'nanobot.selected.file.clear': void;
   'nanobot.workspace.refresh': void;
+  'opencode.selected.file': [Array<string | FileOrFolderItem>];
+  'opencode.selected.file.append': [Array<string | FileOrFolderItem>];
+  'opencode.selected.file.clear': void;
+  'opencode.workspace.refresh': void;
   'chat.history.refresh': void;
   // 会话删除事件 / Conversation deletion event
   'conversation.deleted': [string]; // conversationId

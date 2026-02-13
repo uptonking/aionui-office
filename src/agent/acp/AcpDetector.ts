@@ -146,6 +146,15 @@ class AcpDetector {
       acpArgs: undefined,
     });
 
+    // 添加内置 OpenCode-Mini 作为第二个选项（无需检测其他 CLI）
+    // Add built-in OpenCode-Mini as second option (no CLI detection needed)
+    detected.splice(1, 0, {
+      backend: 'opencode-mini' as AcpBackendAll,
+      name: 'OpenCode',
+      cliPath: undefined,
+      acpArgs: undefined,
+    });
+
     // Check for custom agents configuration - insert after claude if found
     await this.addCustomAgentsToList(detected);
 
