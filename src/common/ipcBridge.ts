@@ -208,6 +208,12 @@ export const codexConversation = {
   responseStream: conversation.responseStream,
 };
 
+// OpenCode-Mini 对话相关接口 - 复用统一的conversation接口
+export const opencodeConversation = {
+  sendMessage: conversation.sendMessage,
+  responseStream: bridge.buildEmitter<IResponseMessage>('opencode.response.stream'),
+};
+
 // OpenClaw 对话相关接口 - 复用统一的conversation接口
 export const openclawConversation = {
   sendMessage: conversation.sendMessage,
@@ -384,7 +390,7 @@ export interface IConfirmMessageParams {
 }
 
 export interface ICreateConversationParams {
-  type: 'gemini' | 'acp' | 'codex' | 'openclaw-gateway' | 'nanobot';
+  type: 'gemini' | 'acp' | 'codex' | 'openclaw-gateway' | 'nanobot' | 'opencode-mini';
   id?: string;
   name?: string;
   model: TProviderWithModel;
